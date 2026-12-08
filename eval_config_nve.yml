@@ -1,0 +1,46 @@
+max_workers: 4
+
+global_plotting_options:
+  fig_size: [12, 7]
+  nve:
+    marker_size: 12.0
+
+evaluation:
+  metrics: [rmse]
+  score_plots: [lead_time]
+  summary_dir: "/e/scratch/e-aif-2026sc02-173/shared_work/"
+  print_summary: true
+  log_scale: false
+  add_grid: false
+
+run_ids:
+  vh48rkhn:
+    label: "NVE discharge vh48rkhn (uysh0swk ep15)"
+    mini_epoch: 0
+    rank: "all"
+    streams:
+
+      # ERA5:
+      #   regions: [global]
+      #   channels: ["2t", "10u", "10v"]
+      #   evaluation:
+      #     forecast_step: "all"
+      #     sample: [0]
+      #     ensemble: "all"
+      #   plotting:
+      #     sample: "all"
+      #     forecast_step: "all"
+      #     ensemble: "all"
+      #     data_plots: [target, bias, animations]
+      nve:
+        regions: [nordic]
+        channels: [obsvalue_discharge_0]
+        evaluation:
+          forecast_step: "all"
+          sample: [0]
+          ensemble: "all"
+        plotting:
+          sample: "all"
+          forecast_step: "all"
+          ensemble: "all"
+          data_plots: [target, bias, timeseries]

@@ -1,0 +1,40 @@
+global_plotting_options:
+  image_format : "png" #options: "png", "pdf", "svg", "eps", "jpg" ..
+  regions: ["global"]
+  dpi_val : 300
+  ERA5:
+    marker_size: 4
+
+evaluation:
+  metrics  : ["rmse"]
+  regions: ["global"]
+  summary_plots : true
+  summary_dir: "./plots/"
+  print_summary: false #print out score values on screen. it can be verbose
+  plot_score_maps: true
+  log_scale: false
+  add_grid: true
+  score_plots:
+    - metric_plots
+    - score_map
+    - ratio
+
+run_ids :
+  c8sqoj30:
+    label: "c8sqoj30"
+    epoch: 0
+    rank: 0
+    streams:
+      ERA5:
+        channels: ["2t", "10u", "10v"]
+        evaluation:
+          sample: "all"
+          forecast_step: "all"
+        plotting:        
+          data_plots:
+            - maps:
+                predictions: [image, video]
+                target: [image]
+                bias: [image, video]
+            - histograms_per_sample        # or histograms_per_sample: [image, video]
+            - timeseries

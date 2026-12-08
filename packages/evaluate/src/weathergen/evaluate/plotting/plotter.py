@@ -1005,6 +1005,7 @@ class Plotter:
             figsize = (16, 8)
 
         proj = ccrs.PlateCarree()
+        bbox = None
         if regionname:
             try:
                 # This uses the method already available in RegionBoundingBox
@@ -1039,6 +1040,11 @@ class Plotter:
 
         if regionname == "global":
             ax.set_global()
+        elif bbox is not None:
+            ax.set_extent(
+                [bbox.lon_min, bbox.lon_max, bbox.lat_min, bbox.lat_max],
+                crs=ccrs.PlateCarree(),
+            )
         else:
             ax.set_extent(
                 [

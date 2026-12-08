@@ -29,6 +29,8 @@ class RegionLibrary:
         "shem": (-90.0, 0.0, -180.0, 180.0, ccrs.PlateCarree()),
         "tropics": (-30.0, 30.0, -180.0, 180.0, ccrs.PlateCarree()),
         "belgium": (49, 52, 2, 7, ccrs.PlateCarree()),
+        "norway": (57.0, 72.0, 4.0, 32.0, ccrs.PlateCarree()),
+        "nordic": (55.0, 72.0, 4.0, 32.0, ccrs.PlateCarree()),
         "europe": (35, 70, -10, 40, ccrs.PlateCarree()),
         "arctic": (
             50.0,

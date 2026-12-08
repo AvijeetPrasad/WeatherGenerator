@@ -706,6 +706,10 @@ def _dispatch_timeseries_plots(
     data_ts = Timeseries(da_preds, da_tars)
     has_ens = any("ens" in v.dims for v in da_preds.values())
     ens_members = ensemble if has_ens else [None]
+    if samples is None:
+        samples = sorted({s for da in da_tars.values() for s in np.atleast_1d(da.sample.values)})
+    if channels is None:
+        channels = sorted({c for da in da_tars.values() for c in np.atleast_1d(da.channel.values)})
     ts_tasks = [
         {
             "output_dir": output_dir,

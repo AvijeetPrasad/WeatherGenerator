@@ -1,0 +1,26 @@
+streams_directory: "./config/streams/preop_nve/"
+
+freeze_modules: ".*global.*|.*local.*|.*adapter.*|.*q_cells.*|.*latent.*|.*forecast.*|.*ERA5_in.*|.*ERA5.*|.*AVHRR.*|.*METEOSAT_SEVIRI_IR.*|.*METOP_ABC_IASI.*|.*GOES_ABI_IR.*|.*HIMAWARI_AHI_IR.*|.*GOES_ABI_VIS.*|.*HIMAWARI_AHI_VIS.*"
+
+general:
+  istep: 0
+
+training_config:
+  num_mini_epochs: 16
+  learning_rate_scheduling:
+    lr_max: 7e-5
+  start_date: 2016-09-01T00:00
+  end_date: 2022-06-30T00:00
+  samples_per_mini_epoch: 4096
+  forecast:
+    num_steps: 2
+
+validation_config:
+  start_date: 2022-09-01T00:00
+  end_date: 2023-08-31T00:00
+
+data_loading:
+  num_workers: 4 
+
+train_logging:
+  terminal: 1

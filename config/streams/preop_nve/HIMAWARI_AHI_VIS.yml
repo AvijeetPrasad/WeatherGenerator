@@ -1,0 +1,33 @@
+HIMAWARI_AHI_VIS:
+  type: obs
+  stream_id: 14
+  filenames:
+    - observations-file-2015-2022-himawari8-VIS-o256-v1.zarr
+    - observations-file-2022-2024-himawari9-VIS-o256-v3.zarr
+  geoinfo_channels: [cos_local_time, sin_local_time, cos_julian_day, sin_julian_day, zenith, cos_sza, cos_latitude,
+    sin_latitude, cos_longitude, sin_longitude]
+  loss_weight: 1.0
+  token_size: 1024
+  tokenize_spacetime: false
+  forcing: true
+  embed:
+    net: linear
+  embed_target_coords:
+    net: linear
+    dim_embed: 512
+  target_readout:
+    num_layers: 2
+    num_heads: 4
+  pred_head:
+    ens_size: 1
+    num_layers: 1
+  name: HIMAWARI_AHI_VIS
+  data_paths:
+    - /e/data1/slmet/ml_training
+    - /p/project1/hclimrep/koldunovn1
+    - /p/scratch/hclimrep/shared/weather_generator_data/icon_art
+  train_source_channels: [obsvalue_rawbt_086, obsvalue_rawbt_160]
+  train_target_channels: [obsvalue_rawbt_086, obsvalue_rawbt_160]
+  target_channel_weights: [1.0, 1.0]
+  val_source_channels: [obsvalue_rawbt_086, obsvalue_rawbt_160]
+  val_target_channels: [obsvalue_rawbt_086, obsvalue_rawbt_160]

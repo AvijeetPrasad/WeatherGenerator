@@ -789,6 +789,9 @@ class WeatherGenZarrReader(WeatherGenReader):
 
     def _compute_is_gridded(self, stream: str) -> bool:
         """is_gridded_data logic, called once per stream and cached."""
+        if stream.lower() == "nve":
+            return False
+
         _logger.debug(f"Checking regular spacing for stream {stream}...")
 
         max_num_target = self.get_inference_stream_attr(stream, "max_num_targets", -1)

@@ -25,7 +25,7 @@ class Timeseries:
 
     def get_preds_tars_per_region_sample_channel(
         self, region: str, sample: int | str, channel: str
-    ) -> tuple[xr.Dataset, xr.Dataset]:
+    ) -> tuple[xr.Dataset | None, xr.Dataset | None]:
         """Get preds/tars for the given sample/channel from the timeseries data.
         Parameters
         ----------
@@ -38,12 +38,16 @@ class Timeseries:
 
         Returns
         -------
-        tuple[xr.Dataset, xr.Dataset]
-            The prediction and target datasets for the given sample and channel.
+        tuple[xr.Dataset | None, xr.Dataset | None]
+            The prediction and target datasets for the given sample and channel,
+            or (None, None) if no forecast step contains data for them.
         """
 
         preds_steps, tars_steps = [], []
         for da_p, da_t in zip(self.da_preds.values(), self.da_tars.values(), strict=False):
+            # Sparse streams (e.g. observations) may lack some samples/channels at a forecast step
+            if sample not in da_p.sample.values or channel not in da_p.channel.values:
+                continue
             # Select sample and channel first so lat/lon become 1D (ipoint,)
             da_p = da_p.sel(sample=sample, channel=channel)
             da_t = da_t.sel(sample=sample, channel=channel)
@@ -51,9 +55,13 @@ class Timeseries:
                 bbox = RegionBoundingBox.from_region_name(region)
                 da_p = bbox.apply_mask(da_p)
                 da_t = bbox.apply_mask(da_t)
+            if da_p.sizes.get("ipoint", 0) == 0:
+                continue
             vt = da_p.valid_time.isel(ipoint=0).drop_vars("ipoint")
             preds_steps.append(da_p.mean(dim="ipoint").assign_coords(valid_time=vt))
             tars_steps.append(da_t.mean(dim="ipoint").assign_coords(valid_time=vt))
+        if not preds_steps:
+            return None, None
         da_preds_ts, da_tars_ts = (
             xr.concat(preds_steps, dim="forecast_step", coords="different", compat="equals"),
             xr.concat(tars_steps, dim="forecast_step", coords="different", compat="equals"),
@@ -74,6 +82,8 @@ class Timeseries:
         da_preds_ts, da_tars_ts = self.get_preds_tars_per_region_sample_channel(
             region, sample, channel
         )
+        if da_preds_ts is None:
+            return
         has_ens = ens is not None and "ens" in da_preds_ts.dims and ens != "mean"
         if has_ens:
             da_preds_ts = da_preds_ts.sel(ens=ens)
