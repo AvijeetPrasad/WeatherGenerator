@@ -485,7 +485,7 @@ def get_target_coords_local(
             1 + target_geoinfos.shape[1] + target_times.shape[1] + 5 * (3 * 5) + 3 * 8,
         ]
     )
-    a[0] = stream_id
+    a[..., 0] = stream_id
     geoinfo_offset = 1
     a[..., geoinfo_offset : geoinfo_offset + target_times.shape[1]] = target_times
     geoinfo_offset += target_times.shape[1]
@@ -551,15 +551,14 @@ def get_target_coords_local(
     zi = 75
     a[..., (geoinfo_offset + zi) : (geoinfo_offset + zi + (3 * 8))] = tcs_ctrs
 
-    # remaining geoinfos (zenith angle etc)
-    zi = 99
-    a[..., (geoinfo_offset + zi) :] = target_coords[..., (geoinfo_offset + 2) :]
 
-    # Careful when merging develop-ssl into develop.
-    # This is not to be merged in to develop.
     a[..., 98] = np.sin(coords[:, 0])
     a[..., 97] = np.cos(coords[:, 0])
     a[..., 96] = np.sin(coords[:, 1])
     a[..., 95] = np.cos(coords[:, 1])
+
+    # remaining geoinfos (zenith angle etc)
+    zi = 99
+    a[..., (geoinfo_offset + zi) :] = target_coords[..., (geoinfo_offset + 2) :]
 
     return a

@@ -38,6 +38,7 @@ from weathergen.model.engines import (
     TargetPredictionEngineClassic,
 )
 from weathergen.model.layers import MLP, NamedLinear
+from weathergen.model.norms import AdaLayerNorm
 from weathergen.model.utils import get_num_parameters
 from weathergen.utils.distributed import is_root
 from weathergen.utils.utils import get_dtype, is_stream_forcing
@@ -86,7 +87,7 @@ class ModelOutput:
     ) -> None:
         self.physical[fstep][stream_name] = pred
 
-    def add_latent_prediction(self, fstep: int, latent_name: str, pred: torch.Tensor) -> None:
+    def add_latent(self, fstep: int, latent_name: str, pred: torch.Tensor) -> None:
         self.latent[fstep][latent_name] = pred
 
     def add_deep_latent_prediction(
@@ -611,7 +612,7 @@ class Model(torch.nn.Module):
 
     def reset_parameters(self):
         def _reset_params(module):
-            if isinstance(module, nn.Linear | nn.LayerNorm):
+            if isinstance(module, AdaLayerNorm | nn.Linear | nn.LayerNorm):
                 module.reset_parameters()
             else:
                 pass
@@ -699,8 +700,12 @@ class Model(torch.nn.Module):
         )
 
     def get_latent_from_input(self, batch: BatchSamples, model_params: ModelParams):
-        """Source samples and latent tokens to start a chunk of the rollout from."""
+        """
+        Get initial latent space representation either from physical space source samples through
+        the encoder or directly when latent state is provided (e.g. for incremental rollout).
+        """
 
+        # physical space source samples
         if len(batch.latent) == 0:
             source_samples = batch
             tokens, posteriors = self.encoder(model_params, batch)
@@ -708,6 +713,7 @@ class Model(torch.nn.Module):
             shape = (len(batch), *tokens.shape[1:])
             # collapse along input step dimension
             tokens = tokens.reshape(shape)
+        # latent space is provided, so just extract
         else:
             source_samples = batch.batch_samples
             tokens, posteriors = (
@@ -754,7 +760,7 @@ class Model(torch.nn.Module):
             tokens = self.forecast_engine(tokens, step, model_params.rope_coords)
 
             # decoder predictions
-            output.add_latent_prediction(
+            output.add_latent(
                 output.chunk_idx(step),
                 "latent_state",
                 self.tokens_to_latent_state(None, tokens),
@@ -781,11 +787,11 @@ class Model(torch.nn.Module):
         # safe latent prediction
         tokens_post_norm = self.latent_pre_norm(tokens) if step == 0 else None
         latent_state = self.tokens_to_latent_state(tokens_post_norm, tokens)
-        output.add_latent_prediction(output.chunk_idx(step), "latent_state", latent_state)
+        output.add_latent(output.chunk_idx(step), "latent_state", latent_state)
 
         # latent predictions for SSL training
         for name, head in self.latent_heads.items():
-            output.add_latent_prediction(output.chunk_idx(step), name, head(latent_state))
+            output.add_latent(output.chunk_idx(step), name, head(latent_state))
 
         return output
 
@@ -833,10 +839,7 @@ class Model(torch.nn.Module):
         batch_size = tokens.shape[0]
         s = [batch_size, self.num_healpix_cells, self.cf.ae_local_num_queries, tokens.shape[-1]]
         # Add per-member batch offsets so that member i looks up its own rows in the
-        # flattened (batch_size * H, Q, D) tensor.  Without the offset every member
-        # would index into [0, H) — i.e. always member 0's tokens — causing all
-        # ensemble members to decode with identical features and produce identical
-        # predictions.
+        # flattened (batch_size * H, Q, D) tensor.
         batch_offsets = (
             torch.arange(batch_size, device=model_params.hp_nbours.device)[:, None, None]
             * self.num_healpix_cells
